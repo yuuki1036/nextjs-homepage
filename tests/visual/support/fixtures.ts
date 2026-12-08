@@ -35,6 +35,34 @@ const pendingImages = (page: Page, pendingClass: string): Promise<string[]> =>
     return result;
   }, pendingClass);
 
+// pendingImages が空になるまで待つ。
+// page.evaluate が戻らないまま上限を過ぎると、expect.poll は「Timeout … while waiting on the predicate」
+// だけを出して画像の一覧を出さない。落ちたときは、最後に取れた一覧と、最後の問い合わせが戻ったかを足す
+const waitForImages = async (page: Page, pendingClass: string): Promise<void> => {
+  let last: string[] | undefined;
+  let inFlight = false;
+  try {
+    await expect
+      .poll(async () => {
+        inFlight = true;
+        last = await pendingImages(page, pendingClass);
+        inFlight = false;
+        return last;
+      })
+      .toEqual([]);
+  } catch (error) {
+    if (error instanceof Error) {
+      const listed =
+        last === undefined
+          ? "（一度も取れていない）"
+          : last.map((entry) => `\n  - ${entry}`).join("") || "（空）";
+      const query = inFlight ? "戻らなかった（ページが応答していない）" : "戻った";
+      error.message += `\n\n読み込みが終わっていない画像（最後に取れた一覧）: ${listed}\n最後の問い合わせ: ${query}`;
+    }
+    throw error;
+  }
+};
+
 // lazy の画像を読ませるため 1 画面ずつ下まで送り、先頭へ戻す。
 // html の scroll-behavior: smooth を避けて instant で動かす
 const scrollThrough = (page: Page): Promise<void> =>
@@ -69,7 +97,7 @@ const openSettled = async (page: Page, target: SitePage, locale: Locale): Promis
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
   await scrollThrough(page);
-  await expect.poll(() => pendingImages(page, IMAGE_PENDING_CLASS)).toEqual([]);
+  await waitForImages(page, IMAGE_PENDING_CLASS);
   // 表示されていない lazy の画像は読み込まれず、decode() が終わらないので待たない
   await page.evaluate(() =>
     Promise.all(
