@@ -18,7 +18,9 @@ export default defineConfig({
   snapshotPathTemplate: "{testDir}/__screenshots__/{testFileName}/{projectName}/{arg}{ext}",
   fullyParallel: true,
   forbidOnly: isCI,
-  retries: 0,
+  // CI だけ、一時的な遅れで落ちたテストを 1 回だけ再実行する。閾値 0 は変えないので、本当の差分は 2 回とも落ちる。
+  // 再実行で通ったテストは flaky としてレポートに残る
+  retries: isCI ? 1 : 0,
   workers: isCI ? 2 : undefined,
   // 基準画像は --update-snapshots（npm run test:visual:update）を付けたときだけ書く
   updateSnapshots: "none",
