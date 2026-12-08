@@ -1,6 +1,17 @@
 /* eslint-disable import/no-anonymous-default-export */
+import { MY_NAME } from "lib/constants";
+import type { Messages } from "lib/i18n";
+
 export default {
+  META: {
+    DESCRIPTION: `Portfolio and business site of ${MY_NAME}`,
+    OG_IMAGE_TITLE: "Portfolio"
+  },
+  NAV: {
+    SWITCH_LANGUAGE: "日本語"
+  },
   INDEX: {
+    TITLE: "Freelance Engineer",
     SUMMARY:
       "A freelance engineer in Japan, working on website production and development of web systems for business use.",
     SERVICE:
@@ -15,7 +26,9 @@ export default {
     SUMMARY: "Here is a list of personal development to date.",
     CONTENTS: {
       OVERVIEW: "Overview",
-      SPEC: "Spec"
+      CHRONOLOGY: "Development History",
+      SPEC: "Spec",
+      OTHERS: "Others"
     }
   },
   SERVICE: {
@@ -92,4 +105,4 @@ export default {
       }
     }
   }
-};
+} satisfies Messages;

@@ -31,9 +31,10 @@ function NavItem({ href, text, locale }: TNavItem) {
 
 type NavBarProps = {
   locale: string;
+  switchLanguageLabel: string;
 };
 
-export default function NavBar({ locale }: NavBarProps) {
+export default function NavBar({ locale, switchLanguageLabel }: NavBarProps) {
   const [mounted, setMounted] = useState(false);
   const { resolvedTheme, setTheme, systemTheme } = useTheme();
   const pathname = usePathname();
@@ -69,7 +70,7 @@ export default function NavBar({ locale }: NavBarProps) {
             aria-label="Switch Language"
             className="mr-4 w-16 h-9 text-sm text-gray-600 dark:text-gray-200 bg-gray-200 rounded-lg dark:bg-gray-600 flex items-center justify-center hover:ring-2 ring-gray-300 transition-all"
           >
-            {locale === "en" ? "日本語" : "English"}
+            {switchLanguageLabel}
           </NextLink>
           <button
             aria-label="Toggle Dark Mode"

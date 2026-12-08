@@ -107,7 +107,11 @@ export default async function WorksDetailPage({ params }: Props) {
         />
 
         {post.chronology && locale === "ja" && (
-          <WorksItemNormal title="開発経緯" sentences={post.chronology} isList={true} />
+          <WorksItemNormal
+            title={t.WORKS.CONTENTS.CHRONOLOGY}
+            sentences={post.chronology}
+            isList={true}
+          />
         )}
 
         <WorksItemSpec title={t.WORKS.CONTENTS.SPEC} spec={post.spec} />
@@ -119,7 +123,7 @@ export default async function WorksDetailPage({ params }: Props) {
         )}
 
         {post.others && locale === "ja" && (
-          <WorksItemNormal title="その他" sentences={post.others} isList={true} />
+          <WorksItemNormal title={t.WORKS.CONTENTS.OTHERS} sentences={post.others} isList={true} />
         )}
       </div>
     </article>

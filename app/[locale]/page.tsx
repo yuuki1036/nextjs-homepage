@@ -17,10 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = getTranslations(locale);
 
   return {
-    title:
-      locale === "ja"
-        ? `${SITE_NAME} - フリーランスエンジニア`
-        : `${SITE_NAME} - Freelance Engineer`,
+    title: `${SITE_NAME} - ${t.INDEX.TITLE}`,
     description: t.INDEX.SUMMARY,
     alternates: {
       canonical: `${SITE_URL}/${locale}`,
