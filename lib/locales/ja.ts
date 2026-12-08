@@ -1,6 +1,16 @@
 /* eslint-disable import/no-anonymous-default-export */
+import { MY_NAME } from "lib/constants";
+
 export default {
+  META: {
+    DESCRIPTION: `${MY_NAME}のポートフォリオ・ビジネスサイト`,
+    OG_IMAGE_TITLE: "ポートフォリオ"
+  },
+  NAV: {
+    SWITCH_LANGUAGE: "English"
+  },
   INDEX: {
+    TITLE: "フリーランスエンジニア",
     SUMMARY:
       "北陸在住のフリーランスエンジニアです。WEBサイトの制作や業務用WEBシステムの開発を行っています。",
     SERVICE:
@@ -15,7 +25,9 @@ export default {
     SUMMARY: "これまでの個人開発一覧です。",
     CONTENTS: {
       OVERVIEW: "概要",
-      SPEC: "仕様"
+      CHRONOLOGY: "開発経緯",
+      SPEC: "仕様",
+      OTHERS: "その他"
     }
   },
   SERVICE: {
