@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getAllPosts } from "lib/api";
+import { WORKS } from "lib/works";
 import { getTranslations } from "lib/i18n";
 import { URL as SITE_URL } from "lib/constants";
 import WorksCard from "components/WorksCard";
@@ -28,7 +28,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function WorksPage({ params }: Props) {
   const { locale } = await params;
   const t = getTranslations(locale);
-  const posts = getAllPosts();
 
   return (
     <div className="flex flex-col items-start justify-center w-full max-w-2xl mx-auto mb-16">
@@ -36,7 +35,7 @@ export default async function WorksPage({ params }: Props) {
         Works
       </h1>
       <p className="mb-16 text-gray-600 dark:text-gray-400">{t.WORKS.SUMMARY}</p>
-      {posts.map((post) => (
+      {WORKS.map((post) => (
         <WorksCard
           key={post.title}
           slug={post.slug}

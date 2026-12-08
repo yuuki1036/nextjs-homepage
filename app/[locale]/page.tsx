@@ -5,6 +5,7 @@ import ServiceCard from "components/ServiceCard";
 import WorksFeatureCard from "components/WorksFeatuteCard";
 import avatarImg from "public/images/avatar.jpg";
 import { getTranslations } from "lib/i18n";
+import { getFeaturedWorks } from "lib/works";
 import { MY_NAME, SITE_NAME, URL as SITE_URL } from "lib/constants";
 
 type Props = {
@@ -61,27 +62,16 @@ export default async function HomePage({ params }: Props) {
         Works
       </h3>
       <div className="flex gap-6 flex-col md:flex-row">
-        <WorksFeatureCard
-          title={"Twitter clone App."}
-          slug={"hitokoto"}
-          tag={["Next.js", "TypeScript"]}
-          gradient={"from-[#D8B4FE] to-[#818CF8]"}
-          locale={locale}
-        />
-        <WorksFeatureCard
-          title={"Netflix clone App."}
-          slug={"netfjix"}
-          tag={["Next.js", "TypeScript"]}
-          gradient={"from-[#6EE7B7] via-[#3B82F6] to-[#9333EA]"}
-          locale={locale}
-        />
-        <WorksFeatureCard
-          title={"Refuse disposal support Line Bot."}
-          slug={"53st"}
-          tag={["Python3", "AWS"]}
-          gradient={"from-[#FDE68A] via-[#FCA5A5] to-[#FECACA]"}
-          locale={locale}
-        />
+        {getFeaturedWorks().map((work) => (
+          <WorksFeatureCard
+            key={work.slug}
+            title={work.feature.title}
+            slug={work.slug}
+            tag={work.tag.slice(0, 2)}
+            gradient={work.feature.gradient}
+            locale={locale}
+          />
+        ))}
       </div>
       <Link
         href={`/${locale}/works`}

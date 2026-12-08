@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getAllPosts, getPostBySlug } from "lib/api";
+import { WORKS, findWorkBySlug } from "lib/works";
 import { getTranslations } from "lib/i18n";
 import { URL as SITE_URL, MY_NAME } from "lib/constants";
 import WorksItemNormal from "components/WorksItemNormal";
@@ -15,10 +15,9 @@ type Props = {
 };
 
 export async function generateStaticParams() {
-  const posts = getAllPosts();
   const params: { locale: string; slug: string }[] = [];
 
-  for (const post of posts) {
+  for (const post of WORKS) {
     params.push({ locale: "ja", slug: post.slug });
     params.push({ locale: "en", slug: post.slug });
   }
@@ -28,7 +27,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await params;
-  const post = getPostBySlug(slug);
+  const post = findWorkBySlug(slug);
 
   if (!post) {
     return { title: "Not Found" };
@@ -63,7 +62,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function WorksDetailPage({ params }: Props) {
   const { locale, slug } = await params;
-  const post = getPostBySlug(slug);
+  const post = findWorkBySlug(slug);
   const t = getTranslations(locale);
 
   if (!post) {

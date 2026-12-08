@@ -1,5 +1,3 @@
-import { readdirSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import sitemap from "./sitemap";
 
@@ -8,13 +6,10 @@ const SITE = "https://yuuki1036.com";
 const LOCALES = ["ja", "en"];
 const STATIC_PATHS = ["", "/about", "/contact", "/service", "/works"];
 
-// Works の一覧はここ 1 か所で数える（Works のデータの置き場所を変えたらここを直す）
-const workPaths = (): string[] =>
-  readdirSync(fileURLToPath(new URL("../_posts", import.meta.url)))
-    .filter((file) => file.endsWith(".json"))
-    .map((file) => `/works/${file.replace(/\.json$/, "")}`);
+// Works は lib/works.ts から導出せずに書く（データを移したときに 1 件落ちても気づけるようにする）
+const WORK_SLUGS = ["53st", "hitokoto", "inorganiclikes", "netfjix", "reversi", "vegetalism"];
 
-const paths = () => [...STATIC_PATHS, ...workPaths()];
+const paths = () => [...STATIC_PATHS, ...WORK_SLUGS.map((slug) => `/works/${slug}`)];
 const urls = () => sitemap().map((entry) => entry.url);
 
 describe("sitemap.xml", () => {

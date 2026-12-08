@@ -1,6 +1,8 @@
 // スクリーンショット比較とコンソール検査で回すページの目録。
 // サイトについての知識（どこを待つか・どこを隠すか）はここにだけ置く。
 
+import { SITE_PATHS } from "../../../lib/site-pages";
+
 export const LOCALES = ["ja", "en"] as const;
 export type Locale = (typeof LOCALES)[number];
 
@@ -32,24 +34,26 @@ const THEME_ICON = 'button[aria-label="Toggle Dark Mode"] svg';
 // SkillMap が mount したかは canvas で待つ（canvas は描画の前に作られる）
 const SKILL_MAP: MaskedRegion = { region: "#chartdiv", drawn: "#chartdiv canvas" };
 
-// _posts から導出しない。データの移行で 1 件落ちても比較で気づけるようにする
-const WORKS_SLUGS = ["53st", "hitokoto", "inorganiclikes", "netfjix", "reversi", "vegetalism"];
+// ページの一覧は sitemap と同じもの（lib/site-pages.ts）を使う。
+// 隠す領域はパスごとにここで決める
+const MASKS_BY_PATH: Readonly<Record<string, readonly MaskedRegion[]>> = {
+  "/about": [SKILL_MAP]
+};
 
-const localePage = (id: string, path: string, masks: readonly MaskedRegion[] = []): SitePage => ({
-  id,
-  path,
+// トップは "home"、ほかはパスの / を - にした名前（基準画像のファイル名になる）
+const pageId = (path: string): string =>
+  path === "" ? "home" : path.slice(1).replaceAll("/", "-");
+
+const localePage = (path: string): SitePage => ({
+  id: pageId(path),
+  path: path === "" ? "/" : path,
   status: 200,
   ready: [THEME_ICON],
-  masks
+  masks: MASKS_BY_PATH[path] ?? []
 });
 
 export const PAGES: readonly SitePage[] = [
-  localePage("home", "/"),
-  localePage("works", "/works"),
-  ...WORKS_SLUGS.map((slug) => localePage(`works-${slug}`, `/works/${slug}`)),
-  localePage("service", "/service"),
-  localePage("about", "/about", [SKILL_MAP]),
-  localePage("contact", "/contact"),
+  ...SITE_PATHS.map(localePage),
   // . を含むパスは proxy の matcher から外れて CSP が付かないので使わない
   { id: "not-found", path: "/not-found-check", status: 404, ready: [], masks: [] },
   // 存在しない slug が 500 ではなく 404 を返すかを見張る（Works データの移行で崩れやすい）
