@@ -16,7 +16,8 @@
     "test:watch": "vitest",
     "test:visual": "bash tests/visual/docker/run.sh",
     "test:visual:update": "bash tests/visual/docker/run.sh --update-snapshots=changed",
-    "pre-commit-check": "oxlint . && oxfmt --check . && tsgo --noEmit && vitest run"
+    "pre-commit-check": "oxlint . && oxfmt --check . && tsgo --noEmit && vitest run",
+    "prepare": "git rev-parse --git-dir > /dev/null 2>&1 && git config core.hooksPath .githooks || true"
   },
   "dependencies": {
     "@amcharts/amcharts5": "^5.25.0",

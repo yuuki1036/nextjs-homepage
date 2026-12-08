@@ -1,0 +1,4 @@
+#!/bin/sh
+# コミットの前に lint・format・型検査・単体テストを走らせる（直さずに確かめるだけ）。
+# 見るのは作業ツリーで、ステージした内容ではない。--no-verify で飛ばせるので、CI でも同じ検査を走らせる
+exec npm run pre-commit-check
