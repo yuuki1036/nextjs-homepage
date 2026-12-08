@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+# ジョブの既定は読み取りだけ。書き込みが要るジョブ（visual-summary）は、ジョブ単位で足す
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true

@@ -29,11 +29,14 @@ npm run test:visual   # スクリーンショット比較 + コンソール検�
 npm run test:visual:update  # 基準画像を更新する
 ```
 
-### コミット前（必須）
+### コミット前（自動）
 
-```bash
-npm run pre-commit-check  # lint・format・型検査・単体テスト
-```
+`git commit` のたびに、`.githooks/pre-commit` が `npm run pre-commit-check`（lint・format・型検査・単体テスト）を走らせる。落ちたらコミットは止まる。
+
+- 有効にする: `npm install`（`npm ci`）の `prepare` が `git config core.hooksPath .githooks` を打つ。`.git` が無い環境（Vercel など）では何もしない
+- 直すのは手で: hook は確かめるだけで自動修正はしない（直すとステージした内容と食い違うため）。落ちたら `npm run lint:fix` / `npm run format` で直し、ステージし直してからコミットする
+- 見るのは作業ツリー: ステージしていない変更も検査に入る
+- `git commit --no-verify` で飛ばせるので、CI（`ci.yml`）でも同じ検査を走らせている
 
 ## 技術スタック
 
