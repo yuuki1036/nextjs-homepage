@@ -1,23 +1,6 @@
-import { TFeatureWorks } from "./types";
-
 export const SITE_NAME: string = "yuuki1036";
 export const MY_NAME: string = "yuuki1036";
 export const URL: string = "https://yuuki1036.com";
-
-export const FEATURE_WORKS: TFeatureWorks[] = [
-  {
-    slug: "hitokoto",
-    gradient: "from-[#D8B4FE] to-[#818CF8]"
-  },
-  {
-    slug: "netfjix",
-    gradient: "from-[#6EE7B7] via-[#3B82F6] to-[#9333EA]"
-  },
-  {
-    slug: "53st",
-    gradient: "from-[#FDE68A] via-[#FCA5A5] to-[#FECACA]"
-  }
-];
 
 export const SKILL_MAP_DATA = {
   value: 0,

@@ -68,13 +68,14 @@ nextjs-homepage/
 │   │   └── og/
 │   ├── layout.tsx      # ルートレイアウト
 │   ├── robots.ts       # /robots.txt
-│   └── sitemap.ts      # /sitemap.xml（静的ページは STATIC_PATHS を手で保守する）
+│   └── sitemap.ts      # /sitemap.xml（ページ一覧は lib/site-pages.ts）
 ├── components/         # React コンポーネント
 ├── lib/                # ユーティリティ、型、フック
 │   ├── hook/           # カスタムフック
 │   ├── locales/        # i18n 翻訳ファイル
+│   ├── works.ts        # Works データ（TS のモジュール）
+│   ├── site-pages.ts   # ページ一覧（sitemap と見た目の比較が使う）
 │   └── testing/        # 単体テスト用の偽物（*.test.ts からだけ import する）
-├── _posts/             # Works データ (JSON)
 ├── features/           # BDD spec（epic.md / spec.md。gitignore・ローカルのみ）
 ├── public/             # 静的アセット
 │   ├── images/
@@ -128,7 +129,7 @@ nextjs-homepage/
 - `GITHUB_TOKEN`（github-actions[bot]）の push で起きた `pull_request` の CI は承認待ち（action_required）で止まり、そのままでは必須チェックが揃わない。作り直しの最後に、その commit の承認待ちの実行を API で承認する（2026-11-08 決定。`workflow_dispatch` で CI を呼ぶ形は、承認待ちの CI に隠れて必須チェックが揃わなかった）
 - PR のコードを動かすジョブ（`regenerate`）は読み取りの権限だけで動かし、push するジョブはコードを動かさず、受け取った tar が基準画像の png だけかを確かめてから commit する
 - `@playwright/test` は `^` なしで固定する（イメージのタグと揃える）。上げる PR で `visual` が落ちたら、そのブランチで `npm ci` してから基準画像を作り直す。Dependabot の patch は単独の PR で届き、`visual` が通れば自動で merge される（通ったなら基準画像は変わらない）
-- ページを足すときは `site.ts` の `PAGES` に足して update する。ページを消したら、その基準画像も消す
+- ページの一覧は `lib/site-pages.ts` を sitemap と共有している。ページを足したら `test:visual:update` する。ページを消したら、その基準画像も消す。隠す領域は `site.ts` の `MASKS_BY_PATH` に書く
 - spec は `tests/visual/support/fixtures` の `test` を使う。コンソール検査で既知のエラーを除外する仕組みは作らない（例外は、status 404 のページでページ自体の 404 を Chromium が console error で知らせる 1 行だけ）
 
 ## Next.js 16 固有
@@ -149,7 +150,7 @@ nextjs-homepage/
 | `/service`      | `app/[locale]/service/page.tsx`      | サービス詳細 |
 | `/contact`      | `app/[locale]/contact/page.tsx`      | お問い合わせ |
 
-ページを足す・消す・パスを変えるときは、`app/sitemap.ts` の `STATIC_PATHS`、`app/sitemap.test.ts` の `STATIC_PATHS`、`tests/visual/support/site.ts` の `PAGES` の 3 か所を直す（`STATIC_PATHS` は `/sitemap.xml` に載せるため）。`app/sitemap.test.ts` は固定ページの URL（トップ・`/about`・`/contact`・`/service`・`/works`）と Works の `hitokoto`・`netfjix` も `it.each` で名前を挙げて確かめている。それらを消す・パスを変えるときは同じファイルの `it.each` も直す。Works 詳細は sitemap には `_posts/` から自動で入るが、`tests/visual/support/site.ts` の `WORKS_SLUGS` は手で書いているので、Works を足す・消すときはここも直して `test:visual:update` する。
+ページを足す・消す・パスを変えるときは、`lib/site-pages.ts` の `STATIC_PATHS` と `app/sitemap.test.ts` の `STATIC_PATHS` の 2 か所を直し、`test:visual:update` する（sitemap と見た目の比較の `PAGES` は `lib/site-pages.ts` から作る）。`app/sitemap.test.ts` は固定ページの URL（トップ・`/about`・`/contact`・`/service`・`/works`）と Works の `hitokoto`・`netfjix` も `it.each` で名前を挙げて確かめている。それらを消す・パスを変えるときは同じファイルの `it.each` も直す。Works 詳細は `lib/works.ts` の `WORKS` から sitemap と見た目の比較に自動で入るが、`app/sitemap.test.ts` の `WORK_SLUGS` は手で書いているので、Works を足す・消すときはここも直して `test:visual:update` する。
 
 ## API Routes
 
@@ -173,9 +174,13 @@ nextjs-homepage/
 - **ダークモード:** Tailwind CSS class 戦略（next-themes）
 - **PR タイトル:** 英語
 
+## Works データ
+
+`lib/works.ts` の `WORKS` に、日付の新しい順で書く（`/works` 一覧はこの順で出す）。存在しない slug は `findWorkBySlug` が `undefined` を返し、詳細ページが 404 にする。トップの注目 Works は `feature`（タイトルとグラデーション）を持つ作品で、並び順は `FEATURED_WORK_SLUGS`、タグは `tag` の先頭 2 件を出す。
+
 ## 画像ルール
 
-Works 画像は `public/images/works/` に配置:
+Works 画像は `public/images/works/` に配置（`{slug}` は `WORKS` の `slug`）:
 
 - `{slug}-main.png` - メイン画像（必須）
 - `{slug}-preview.png` - プレビュー画像（必須）
