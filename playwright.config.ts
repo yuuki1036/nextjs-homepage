@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = 3100;
+// 手元で 3100 を別のサーバーが使っているときは VISUAL_APP_PORT で変える（CI は既定値のまま）
+const PORT = readPort("VISUAL_APP_PORT", 3100);
 const isCI = Boolean(process.env.CI);
 
 // 基準画像は公式イメージの Chromium でだけ作る。
@@ -71,3 +72,13 @@ export default defineConfig({
     env: { NEXT_PUBLIC_GA_ID: "G-TEST", NEXT_PUBLIC_RECAPTCHA_CLIENT_KEY: "" }
   }
 });
+
+function readPort(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (raw === undefined || raw === "") return fallback;
+  const port = Number(raw);
+  if (!/^[1-9]\d*$/.test(raw) || port > 65535) {
+    throw new Error(`${name} は 1〜65535 の整数で指定する（今: ${raw}）`);
+  }
+  return port;
+}

@@ -7,7 +7,13 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../../.."
 
-ws_port=3101
+# 手元で 3101 を別のものが使っているときは VISUAL_BROWSER_PORT で変える
+# （next start のポートは playwright.config.ts が VISUAL_APP_PORT で変える）
+ws_port="${VISUAL_BROWSER_PORT:-3101}"
+if [[ ! "$ws_port" =~ ^[1-9][0-9]*$ ]] || ((ws_port > 65535)); then
+  echo "VISUAL_BROWSER_PORT は 1〜65535 の整数で指定する（今: $ws_port）" >&2
+  exit 1
+fi
 
 # イメージのタグと node_modules の版を揃える（^ を付けると run-server と版がずれる）
 version="$(node -p 'require("./package.json").devDependencies["@playwright/test"]')"
