@@ -123,8 +123,9 @@ jobs:
           path: playwright-report/
           retention-days: 14
 
+      # 通った回も上げる（再実行で通った flaky のテストを visual-summary が拾う）
       - name: Upload results
-        if: failure()
+        if: success() || failure()
         uses: actions/upload-artifact@v7
         with:
           name: visual-results
@@ -132,7 +133,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # visual の結果を PR のコメント 1 件にまとめて書き直す（落ちたら変わった画像と画素数、通ったらそのこと）。
+  # visual の結果を PR のコメント 1 件にまとめて書き直す（落ちたら変わった画像と画素数、通ったらそのこと。
+  # どちらの回も、再実行で通った flaky のテストを並べる）。落ちたことも flaky も無い PR にはコメントしない。
   # 書き込みの権限は、PR のコードを動かさない（npm ci しない）このジョブにだけ渡す
   visual-summary:
     needs: visual
@@ -164,7 +166,6 @@ jobs:
           package-manager-cache: false
 
       - name: Download results
-        if: needs.visual.result == 'failure'
         uses: actions/download-artifact@v8
         continue-on-error: true
         with:
@@ -184,13 +185,13 @@ jobs:
 
           comment_id="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
             --jq '[.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- visual-summary -->")))] | .[0].id // empty' | head -n 1)"
-          if [[ "$OUTCOME" == "success" && -z "$comment_id" ]]; then
-            echo "落ちたことが無い PR なので、コメントしない"
-            exit 0
-          fi
-
           node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \
             scripts/visual-summary.ts visual-results/results.json "$OUTCOME" > body.md
+          # 落ちたことが無い PR には、再実行で通った（flaky）テストがあるときだけ新しくコメントする（2026-12-09 決定）
+          if [[ "$OUTCOME" == "success" && -z "$comment_id" ]] && ! grep -qF '<!-- visual-summary:flaky -->' body.md; then
+            echo "落ちたことも flaky も無い PR なので、コメントしない"
+            exit 0
+          fi
           if [[ -n "$comment_id" ]]; then
             gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" -F body=@body.md > /dev/null
           else

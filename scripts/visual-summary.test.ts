@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   classify,
+  collectFlaky,
+  FLAKY_MARKER,
   MARKER,
   renderFailure,
   renderNoResults,
@@ -23,6 +25,14 @@ const failed = (projectName: string, message: string) => ({
   status: "unexpected",
   results: [{ errors: [{ message: "前の試行のエラー" }] }, { errors: [{ message }] }]
 });
+
+// 最初の試行で落ち、再実行で通ったテスト
+const flaky = (projectName: string, message: string) => ({
+  projectName,
+  status: "flaky",
+  results: [{ errors: [{ message }] }, { errors: [] }]
+});
+const timeoutMessage = `${ESC}[31mTest timeout of 60000ms exceeded.${ESC}[39m\n\nError: 画像の読み込みを待ち切れなかった`;
 
 const report: Report = {
   suites: [
@@ -51,7 +61,7 @@ const report: Report = {
             },
             {
               title: "works en",
-              tests: [{ projectName: "desktop", status: "flaky", results: [{}] }]
+              tests: [flaky("desktop", timeoutMessage)]
             }
           ]
         }
@@ -68,7 +78,8 @@ const report: Report = {
               "Error: コンソールのエラー | 2 件\n\nexpect(received).toEqual(expected)"
             )
           ]
-        }
+        },
+        { title: "home ja", tests: [flaky("desktop", "\n  Error: page.goto: net::ERR_ABORTED")] }
       ]
     }
   ]
@@ -111,6 +122,37 @@ describe("classify", () => {
   });
 });
 
+describe("collectFlaky", () => {
+  it("再実行で通ったテストを名前の順に並べ、最初に落ちた試行のエラーの最初の行を出す", () => {
+    expect(collectFlaky(report)).toEqual([
+      {
+        title: "[desktop] console.spec.ts › home ja",
+        message: "Error: page.goto: net::ERR_ABORTED"
+      },
+      {
+        title: "[desktop] screenshot.spec.ts › light › works en",
+        message: "Test timeout of 60000ms exceeded."
+      }
+    ]);
+  });
+
+  it("エラーの残っていない flaky は、メッセージなしとして出す", () => {
+    const noErrors: Report = {
+      suites: [
+        {
+          title: "a.spec.ts",
+          specs: [
+            { title: "x", tests: [{ projectName: "desktop", status: "flaky", results: [{}, {}] }] }
+          ]
+        }
+      ]
+    };
+    expect(collectFlaky(noErrors)).toEqual([
+      { title: "[desktop] a.spec.ts › x", message: "（メッセージなし）" }
+    ]);
+  });
+});
+
 describe("renderFailure", () => {
   it("MARKER で始め、表と artifact の場所を出す。比較以外の失敗があれば作り直しを案内しない", () => {
     const body = renderFailure(report, links);
@@ -126,6 +168,10 @@ describe("renderFailure", () => {
     expect(body).toContain("`Error: コンソールのエラー \\| 2 件`");
     expect(body).toContain(links.runUrl);
     expect(body).not.toContain("visual-refresh.yml -f");
+    expect(body).toContain("### 再実行で通ったテスト（flaky）2 件");
+    expect(body).toContain(
+      "- [desktop] screenshot.spec.ts › light › works en: `Test timeout of 60000ms exceeded.`"
+    );
   });
 
   it("画像の差分だけなら、PR 番号つきで作り直しを案内する", () => {
@@ -133,6 +179,7 @@ describe("renderFailure", () => {
     const body = renderFailure(onlyImages, links);
     expect(body).toContain("画像の比較以外の失敗 0 件");
     expect(body).not.toContain("### 画像の比較以外の失敗");
+    expect(body).toContain("### 再実行で通ったテスト（flaky）1 件");
     expect(body).toContain(`[Visual refresh](${links.refreshUrl})`);
     expect(body).toContain("`gh workflow run visual-refresh.yml -f pr=42`");
   });
@@ -146,9 +193,30 @@ describe("renderNoResults / renderSuccess", () => {
     expect(body).toContain(links.runUrl);
   });
 
-  it("通った回は、短い sha と通ったことだけを書く", () => {
-    expect(renderSuccess(links)).toBe(
-      `${MARKER}\n## visual の差分\n\n最新の実行（0123456）では \`visual\` が通った。\n`
+  it("通った回は、短い sha と通ったことだけを書く（結果が無い・flaky が無い）", () => {
+    const plain = `${MARKER}\n## visual の差分\n\n最新の実行（0123456）では \`visual\` が通った。\n`;
+    expect(renderSuccess(links)).toBe(plain);
+    expect(
+      renderSuccess(links, {
+        suites: [
+          {
+            title: "a.spec.ts",
+            specs: [
+              { title: "x", tests: [{ projectName: "desktop", status: "expected", results: [{}] }] }
+            ]
+          }
+        ]
+      })
+    ).toBe(plain);
+  });
+
+  it("通った回でも、再実行で通ったテストがあれば並べる", () => {
+    const body = renderSuccess(links, report);
+    expect(body).toContain("最新の実行（0123456）では `visual` が通った。");
+    // CI はこの印で、コメントの無い PR に新しく付けるかを決める
+    expect(body).toContain(`${FLAKY_MARKER}\n### 再実行で通ったテスト（flaky）2 件`);
+    expect(body).toContain(
+      "- [desktop] console.spec.ts › home ja: `Error: page.goto: net::ERR_ABORTED`"
     );
   });
 });
