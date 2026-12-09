@@ -102,6 +102,7 @@ nextjs-homepage/
 
 - 対象: 13 ページ × ja/en × light/dark × desktop/mobile の 104 枚（Chromium、DPR 1）と、desktop だけで回すコンソール検査 52 回・status 検査（`status.spec.ts`）。ページの目録は `tests/visual/support/site.ts`、撮影前の待ち合わせは `tests/visual/support/fixtures.ts` の `visit()`
 - 仕組み: `next build` と `next start`（:3100）は手元で動かし、ブラウザだけを Playwright 公式イメージのコンテナ（run-server :3101）で動かす。CI は `ubuntu-24.04-arm` でジョブ全体を同じイメージの中で動かす（`visual` ジョブ）
+- ポート: 手元で 3100・3101 を別のものが使っているときは、環境変数で変える。`VISUAL_APP_PORT` は `next start`（`playwright.config.ts` が読む）、`VISUAL_BROWSER_PORT` は run-server（`run.sh` が読む）のポート（例: `VISUAL_APP_PORT=3110 VISUAL_BROWSER_PORT=3111 npm run test:visual`）。空きは `lsof -nP -iTCP:3100 -iTCP:3101 -sTCP:LISTEN` で確かめる。CI は既定値のまま動かす
 - 前提: Apple Silicon の Mac で、Docker Desktop が起動していて、`npm ci` 済みであること（基準画像は arm64 の Chromium で作り、CI も `ubuntu-24.04-arm` で揃える）
 - 日本語フォント: 公式イメージの既定は中国語の字形なので、`tests/visual/docker/local.conf` で IPA P ゴシックを優先させている
 - 再実行: CI だけ `retries: 1`（`playwright.config.ts`）で、落ちたテストを 1 回だけ再実行する。ページが一時的に応答しなくなって待ち合わせが切れても、1 回の揺れでは必須チェックを落とさない（2026-12-08 決定）。閾値 0 は変えないので、本当の差分は 2 回とも落ちる。再実行で通ったテストは flaky としてレポートに残り、`visual` は緑のまま。flaky のテストは、PR の「visual の差分」のコメントに、テスト名と最初の試行のエラーの 1 行目で並ぶ（`visual` が通った回も、results.json を artifact に上げて `visual-summary` が読む）。落ちたことの無い PR でも、flaky があれば新しくコメントを付ける（2026-12-09 決定）。手元は `retries: 0` のまま
