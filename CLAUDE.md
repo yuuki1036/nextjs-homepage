@@ -22,7 +22,7 @@ npm run lint          # oxlint
 npm run lint:fix      # oxlint --fix
 npm run format        # oxfmt --write
 npm run format:check  # oxfmt --check
-npm run typecheck     # tsgo --noEmit
+npm run typecheck     # tsc --noEmit
 npm run test          # 単体テスト（Vitest）
 npm run test:watch    # 単体テストを watch で回す
 npm run test:visual   # スクリーンショット比較 + コンソール検査（Docker 必須。next build から走る）
@@ -40,7 +40,7 @@ npm run test:visual:update  # 基準画像を更新する
 
 ## 技術スタック
 
-- **フレームワーク:** Next.js 16 + React 19 + TypeScript 5 (tsgo)
+- **フレームワーク:** Next.js 16 + React 19 + TypeScript 7
 - **スタイリング:** Tailwind CSS 4 + @tailwindcss/typography
 - **フォーム:** react-hook-form + zod
 - **テーマ:** next-themes（ダークモード）
@@ -140,7 +140,7 @@ nextjs-homepage/
 - `middleware.ts` は `proxy.ts` にリネーム
 - `proxy()` 関数をエクスポート
 - CSP nonce 生成 + 言語リダイレクト + `x-locale` ヘッダー設定を担当
-- API や規約は学習データと違うことがあるので、`node_modules/next/dist/docs/` の同梱 docs で確かめる（インストール済みの版と一致するので context7 より優先する。`next.config.js` の `agentRules: false` で、`next dev` が同じ案内の `AGENTS.md` を作るのを止めている）
+- API や規約は学習データと違うことがあるので、`node_modules/next/dist/docs/` の同梱 docs で確かめる（インストール済みの版と一致するので context7 より優先する。`next.config.ts` の `agentRules: false` で、`next dev` が同じ案内の `AGENTS.md` を作るのを止めている）
 
 ## ページ
 
@@ -168,7 +168,7 @@ nextjs-homepage/
 - **レート制限:** `lib/rate-limit.ts`（IP 単位・インメモリ）。自動返信と隔離通知の 1 日の送信上限は Upstash で数え、Upstash が使えないときは自動返信を送らない
 - **入力検証:** zod。問い合わせの入力の制約は `lib/contact-schema.ts` の 1 つのスキーマを、フォームと `/api/sendMail` で共有する
 - **bot 判定:** `lib/contact-guard.ts` / `lib/recaptcha.ts`（理由コードが付いた問い合わせは拒否せず隔離）
-- **セキュリティヘッダー:** `headers()`（`next.config.js`）
+- **セキュリティヘッダー:** `headers()`（`next.config.ts`）
 
 ## コーディング規約
 

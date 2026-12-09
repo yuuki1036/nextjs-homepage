@@ -1,4 +1,4 @@
-import { TSpec } from "lib/types";
+import type { TSpec } from "lib/types";
 import { createRows } from "lib/util";
 
 type Props = {

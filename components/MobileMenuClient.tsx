@@ -3,7 +3,7 @@
 import cn from "classnames";
 import Link from "next/link";
 import useDelayedRender from "lib/hook/useDelayedRender";
-import { useState, useEffect, ComponentProps } from "react";
+import { useState, useEffect, type ComponentProps } from "react";
 
 type Props = {
   locale: string;
