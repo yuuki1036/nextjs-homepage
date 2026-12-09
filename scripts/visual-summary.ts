@@ -1,11 +1,13 @@
 // visual ジョブの結果（Playwright の JSON reporter）から、PR に置くコメントの本文を作る。
 // 使い方: node scripts/visual-summary.ts <results.json> <failure|success>
-// 本文は stdout に出す。CI の visual-summary ジョブが、MARKER で始まる既存のコメントを書き直す。
+// 再実行で通った（flaky）テストは、合否どちらの回も並べる。本文は stdout に出す。CI の visual-summary ジョブが、MARKER で始まる既存のコメントを書き直す。
 // node の組み込みだけを使う（書き込みの権限を持つジョブで npm ci をしないため）。
 import { existsSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 export const MARKER = "<!-- visual-summary -->";
+// flaky の節の印。visual が通ってコメントの無い PR でも、この印があれば CI が新しくコメントを付ける
+export const FLAKY_MARKER = "<!-- visual-summary:flaky -->";
 
 export type Links = {
   // 差分の画像（playwright-report）を取りに行く実行のページ
@@ -26,6 +28,9 @@ export type ImageChange = {
 
 export type OtherFailure = { title: string; message: string };
 
+// 再実行で通ったテスト。message は最初に落ちた試行のエラーの最初の行
+export type FlakyTest = { title: string; message: string };
+
 type ReportError = { message?: string };
 type ReportResult = { errors?: ReportError[] };
 type ReportTest = { projectName: string; status: string; results: ReportResult[] };
@@ -42,33 +47,39 @@ const SIZE = /Expected an image (\d+)px by (\d+)px, received (\d+)px by (\d+)px/
 const MISSING = /A snapshot doesn't exist at \S*?([^/\s]+\.png)/;
 const SNAPSHOT = /Snapshot: (\S+\.png)/;
 
-const collectFailures = (
+const collectTests = (
   suite: ReportSuite,
+  status: string,
   titles: string[],
   out: { title: string; test: ReportTest }[]
 ) => {
   const path = suite.title ? [...titles, suite.title] : titles;
   for (const spec of suite.specs ?? []) {
     for (const test of spec.tests) {
-      if (test.status === "unexpected")
-        out.push({ title: [...path, spec.title].join(" › "), test });
+      if (test.status === status) out.push({ title: [...path, spec.title].join(" › "), test });
     }
   }
-  for (const child of suite.suites ?? []) collectFailures(child, path, out);
+  for (const child of suite.suites ?? []) collectTests(child, status, path, out);
 };
+
+const testsWithStatus = (report: Report, status: string) => {
+  const out: { title: string; test: ReportTest }[] = [];
+  for (const suite of report.suites) collectTests(suite, status, [], out);
+  return out;
+};
+
+const errorText = (result: ReportResult | undefined) =>
+  (result?.errors ?? []).map((error) => stripAnsi(error.message ?? "")).join("\n");
+
+const firstLine = (message: string) =>
+  (message.split("\n").find((line) => line.trim() !== "") ?? "（メッセージなし）").trim();
 
 // 最後の試行の失敗を、画像の差分とそれ以外に分ける
 export const classify = (report: Report) => {
-  const failures: { title: string; test: ReportTest }[] = [];
-  for (const suite of report.suites) collectFailures(suite, [], failures);
-
   const changes: ImageChange[] = [];
   const others: OtherFailure[] = [];
-  for (const { title, test } of failures) {
-    const messages = (test.results.at(-1)?.errors ?? []).map((error) =>
-      stripAnsi(error.message ?? "")
-    );
-    const message = messages.join("\n");
+  for (const { title, test } of testsWithStatus(report, "unexpected")) {
+    const message = errorText(test.results.at(-1));
     const pixels = PIXELS.exec(message);
     const size = SIZE.exec(message);
     const missing = MISSING.exec(message);
@@ -82,9 +93,7 @@ export const classify = (report: Report) => {
         missing: Boolean(missing)
       });
     } else {
-      const firstLine =
-        message.split("\n").find((line) => line.trim() !== "") ?? "（メッセージなし）";
-      others.push({ title: `[${test.projectName}] ${title}`, message: firstLine.trim() });
+      others.push({ title: `[${test.projectName}] ${title}`, message: firstLine(message) });
     }
   }
 
@@ -105,8 +114,33 @@ const formatPixels = (change: ImageChange) => {
   return parts.join("・");
 };
 
+// 再実行で通ったテストを、名前の順に並べる
+export const collectFlaky = (report: Report): FlakyTest[] =>
+  testsWithStatus(report, "flaky")
+    .map(({ title, test }) => {
+      const failedAttempt = test.results.find((result) => (result.errors ?? []).length > 0);
+      return {
+        title: `[${test.projectName}] ${title}`,
+        message: firstLine(errorText(failedAttempt))
+      };
+    })
+    .sort((a, b) => a.title.localeCompare(b.title));
+
 // | と改行は表を壊すので置き換える
 const cell = (text: string) => text.replace(/\|/g, "\\|").replace(/\s+/g, " ");
+
+const flakySection = (flaky: FlakyTest[]) =>
+  flaky.length === 0
+    ? []
+    : [
+        "",
+        FLAKY_MARKER,
+        `### 再実行で通ったテスト（flaky）${flaky.length} 件`,
+        "",
+        "最初の試行で落ち、再実行で通った。`visual` の合否には入らない。同じページが続けて出るなら、待ち合わせかページの応答を疑う。",
+        "",
+        ...flaky.map((test) => `- ${cell(test.title)}: \`${cell(test.message)}\``)
+      ];
 
 export const renderFailure = (report: Report, links: Links) => {
   const { changes, others } = classify(report);
@@ -137,6 +171,8 @@ export const renderFailure = (report: Report, links: Links) => {
     for (const other of others) lines.push(`- ${cell(other.title)}: \`${cell(other.message)}\``);
   }
 
+  lines.push(...flakySection(collectFlaky(report)));
+
   lines.push(
     "",
     `差分の画像は [この実行](${links.runUrl}) の artifact \`playwright-report\` にある（展開して \`npx playwright show-report <ディレクトリ>\`）。`
@@ -162,12 +198,14 @@ export const renderNoResults = (links: Pick<Links, "runUrl" | "sha">) =>
     `\`visual\` が落ちた（${links.sha.slice(0, 7)}）が、テストの結果が残っていない。build かサーバーの起動で落ちた見込みなので、[この実行](${links.runUrl}) のログを見る。`
   ].join("\n") + "\n";
 
-export const renderSuccess = (links: Pick<Links, "sha">) =>
+// 結果のファイルが無い回（取りに行けなかった）は report を渡さない
+export const renderSuccess = (links: Pick<Links, "sha">, report?: Report) =>
   [
     MARKER,
     "## visual の差分",
     "",
-    `最新の実行（${links.sha.slice(0, 7)}）では \`visual\` が通った。`
+    `最新の実行（${links.sha.slice(0, 7)}）では \`visual\` が通った。`,
+    ...flakySection(report ? collectFlaky(report) : [])
   ].join("\n") + "\n";
 
 const main = () => {
@@ -178,18 +216,18 @@ const main = () => {
     return value;
   };
   const sha = env("HEAD_SHA");
-  if (outcome === "success") {
-    process.stdout.write(renderSuccess({ sha }));
-    return;
-  }
-  if (outcome !== "failure" || !file) {
+  if ((outcome !== "failure" && outcome !== "success") || !file) {
     throw new Error("使い方: node scripts/visual-summary.ts <results.json> <failure|success>");
   }
-  if (!existsSync(file)) {
+  const report = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Report) : undefined;
+  if (outcome === "success") {
+    process.stdout.write(renderSuccess({ sha }, report));
+    return;
+  }
+  if (!report) {
     process.stdout.write(renderNoResults({ runUrl: env("RUN_URL"), sha }));
     return;
   }
-  const report = JSON.parse(readFileSync(file, "utf8")) as Report;
   process.stdout.write(
     renderFailure(report, {
       runUrl: env("RUN_URL"),
