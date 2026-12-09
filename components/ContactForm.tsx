@@ -1,13 +1,13 @@
 "use client";
 
-import { SubmitHandler, useForm } from "react-hook-form";
+import { type SubmitHandler, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useRef, useState } from "react";
 import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
 import Link from "next/link";
 import { contactErrorKey, getRecaptchaToken } from "lib/util";
 import { RECAPTCHA_TOKEN_FIELD } from "lib/recaptcha";
-import { TForm, TFormState } from "lib/types";
+import { TForm, type TFormState } from "lib/types";
 import LoadingSpinner from "./LoadingSpinner";
 import { getTranslations } from "lib/i18n";
 import { contactFieldErrorText, contactSchema, type ContactFields } from "lib/contact-schema";
